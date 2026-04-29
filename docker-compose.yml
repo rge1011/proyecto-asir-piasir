@@ -1,0 +1,75 @@
+version: '3.8'
+services:
+  db:
+    image: mariadb:10.6
+    container_name: mariadb
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: prueba123
+    volumes:
+      - db_data:/var/lib/mysql
+    mem_limit: 400m
+    networks:
+      - webnet
+  wordpress:
+    image: wordpress:php8.2-apache
+    container_name: wordpress
+    restart: always
+    environment:
+      WORDPRESS_DB_HOST: db
+      WORDPRESS_DB_USER: root
+      WORDPRESS_DB_PASSWORD: prueba123
+      WORDPRESS_DB_NAME: wp_docker
+    depends_on:
+      - db
+    volumes:
+      - wordpress_data:/var/www/html
+    ports:
+      - "127.0.0.1:8085:80"
+    mem_limit: 350m
+    networks:
+      - webnet
+  prestashop:
+    image: prestashop/prestashop:8.1
+    container_name: prestashop
+    restart: always
+    ports:
+      - "127.0.0.1:8086:80"
+    environment:
+      - DB_SERVER=db
+      - DB_USER=root
+      - DB_PASSWD=prueba123
+      - DB_NAME=prestashop
+      - PS_DOMAIN=tienda.rge1011.com
+      - PS_ENABLE_SSL=1
+      - PS_TRUSTED_PROXIES=127.0.0.1,REMOTE_ADDR
+      - PS_INSTALL_AUTO=1
+      - PS_LANGUAGE=es
+      - PS_COUNTRY=ES
+    depends_on:
+      - db
+    volumes:
+      - prestashop_data:/var/www/html
+    mem_limit: 400m
+    networks:
+      - webnet
+  phpweb:
+    build: .
+    container_name: phpweb
+    restart: always
+    volumes:
+      - ./web:/var/www/html
+      - /etc/letsencrypt:/etc/letsencrypt:ro
+    ports:
+      - "127.0.0.1:8090:80"
+    mem_limit: 200m
+    networks:
+      - webnet
+
+volumes:
+  db_data:
+  wordpress_data:
+  prestashop_data:
+
+networks:
+  webnet:
